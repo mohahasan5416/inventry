@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Product Table</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    padding: 20px;
+}
+
+.container, .card {
+    max-width: 1000px;
+    margin: auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.hidden { display: none; }
+
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+input {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+button {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    color: #fff;
+}
+
+.add-btn { background: #28a745; }
+.edit-btn { background: #007bff; }
+.delete-btn { background: #dc3545; }
+.close-btn { background: #333; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+}
+
+th { background: #f1f1f1; }
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: #fff;
+    padding: 20px;
+    width: 300px;
+    border-radius: 6px;
+}
+
+.modal-content input {
+    width: 100%;
+    margin: 5px 0;
+    padding: 7px;
+}
+
+/* Card */
+.card h3 {
+    margin-bottom: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- TABLE -->
+<div class="container" id="tableContainer">
+    <div class="top-bar">
+        <input type="text" id="search" placeholder="Search..." onkeyup="searchProduct()">
+        <div>
+            <button class="add-btn" onclick="openModal()">Add</button>
+            <button class="close-btn" onclick="closeTable()">X</button>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Unit</th>
+                <th>Category</th>
+                <th>Stock</th>
+                <th>Total</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot>
+            <tr>
+                <th colspan="5">Grand Total</th>
+                <th id="grandTotal">0</th>
+                <th></th>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<!-- CARD -->
+<div class="card hidden" id="card">
+    <h3>Product Summary</h3>
+    <p>Total Products: <b id="totalProducts">0</b></p>
+    <p>Total Stock: <b id="totalStock">0</b></p>
+    <p>Total Amount: <b id="totalAmount">0</b></p>
+    <button class="add-btn" onclick="openTable()">Open Table</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <input id="product" placeholder="Product Name">
+        <input id="price" type="number" placeholder="Price">
+        <input id="unit" placeholder="Unit Price">
+        <input id="category" placeholder="Category">
+        <input id="stock" type="number" placeholder="Stock">
+        <button class="add-btn" onclick="save()">Save</button>
+        <button class="delete-btn" onclick="closeModal()">Close</button>
+    </div>
+</div>
+
+<script>
+let products = [];
+let editIndex = null;
+
+function openModal() {
+    modal.style.display = "flex";
+}
+
+function closeModal() {
+    modal.style.display = "none";
+    editIndex = null;
+    product.value = price.value = unit.value = category.value = stock.value = "";
+}
+
+function save() {
+    let data = {
+        product: product.value,
+        price: +price.value,
+        unit: unit.value,
+        category: category.value,
+        stock: +stock.value
+    };
+
+    editIndex === null ? products.push(data) : products[editIndex] = data;
+    render();
+    closeModal();
+}
+
+function render() {
+    tableBody.innerHTML = "";
+    let total = 0, stockSum = 0;
+
+    products.forEach((p,i) => {
+        let rowTotal = p.price * p.stock;
+        total += rowTotal;
+        stockSum += p.stock;
+
+        tableBody.innerHTML += `
+        <tr>
+            <td>${p.product}</td>
+            <td>${p.price}</td>
+            <td>${p.unit}</td>
+            <td>${p.category}</td>
+            <td>${p.stock}</td>
+            <td>${rowTotal}</td>
+            <td>
+                <button class="edit-btn" onclick="edit(${i})">Edit</button>
+                <button class="delete-btn" onclick="del(${i})">Delete</button>
+            </td>
+        </tr>`;
+    });
+
+    grandTotal.innerText = total;
+    totalProducts.innerText = products.length;
+    totalStock.innerText = stockSum;
+    totalAmount.innerText = total;
+}
+
+function edit(i) {
+    let p = products[i];
+    product.value = p.product;
+    price.value = p.price;
+    unit.value = p.unit;
+    category.value = p.category;
+    stock.value = p.stock;
+    editIndex = i;
+    openModal();
+}
+
+function del(i) {
+    products.splice(i,1);
+    render();
+}
+
+function searchProduct() {
+    let v = search.value.toLowerCase();
+    [...tableBody.rows].forEach(r=>{
+        r.style.display = r.cells[0].innerText.toLowerCase().includes(v) ? "" : "none";
+    });
+}
+
+function closeTable() {
+    tableContainer.classList.add("hidden");
+    card.classList.remove("hidden");
+}
+
+function openTable() {
+    card.classList.add("hidden");
+    tableContainer.classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
